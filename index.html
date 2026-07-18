@@ -1,0 +1,789 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Masjid Network — MVP Prototype</title></head><body>
+<title>Masjid Network — MVP Prototype</title>
+<style>
+  :root{
+    --ground:#F5F7F4; --surface:#FFFFFF; --surface-2:#EDF2ED; --surface-3:#E4EBE4;
+    --ink:#16221E; --muted:#5C6B64; --faint:#93A099; --line:#E1E8E0;
+    --accent:#0F5C50; --accent-soft:#DCEBE6; --brass:#B0812E; --night:#14233B;
+    --btn-bg:#0F5C50; --btn-fg:#FFFFFF;
+    --info:#3467B8; --info-bg:#E4ECF8; --warn:#B5771F; --warn-bg:#F7ECD6;
+    --danger:#BB3B34; --danger-bg:#F8E2E0; --live:#1F9A56;
+    --shadow:0 8px 30px rgba(20,35,30,.10); --shadow-sm:0 2px 10px rgba(20,35,30,.07);
+    --radius:18px; --radius-sm:12px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --ar:"Segoe UI","Geeza Pro","Noto Naskh Arabic",serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --ground:#0D1512; --surface:#131E1A; --surface-2:#182823; --surface-3:#21332C;
+      --ink:#E9EEEA; --muted:#9EAFA7; --faint:#69796F; --line:#233229;
+      --accent:#48C6AC; --accent-soft:#173029; --brass:#D6A94E; --night:#0B1526;
+      --btn-bg:#12695B; --btn-fg:#FFFFFF;
+      --info:#7CA8E8; --info-bg:#182636; --warn:#E0AE58; --warn-bg:#2C2413; --danger:#E88178; --danger-bg:#32201E; --live:#3FBE76;
+      --shadow:0 10px 34px rgba(0,0,0,.45); --shadow-sm:0 2px 12px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"]{
+    --ground:#F5F7F4; --surface:#FFFFFF; --surface-2:#EDF2ED; --surface-3:#E4EBE4;
+    --ink:#16221E; --muted:#5C6B64; --faint:#93A099; --line:#E1E8E0;
+    --accent:#0F5C50; --accent-soft:#DCEBE6; --brass:#B0812E; --night:#14233B;
+    --btn-bg:#0F5C50; --btn-fg:#FFFFFF;
+    --info:#3467B8; --info-bg:#E4ECF8; --warn:#B5771F; --warn-bg:#F7ECD6; --danger:#BB3B34; --danger-bg:#F8E2E0; --live:#1F9A56;
+    --shadow:0 8px 30px rgba(20,35,30,.10); --shadow-sm:0 2px 10px rgba(20,35,30,.07);
+  }
+  :root[data-theme="dark"]{
+    --ground:#0D1512; --surface:#131E1A; --surface-2:#182823; --surface-3:#21332C;
+    --ink:#E9EEEA; --muted:#9EAFA7; --faint:#69796F; --line:#233229;
+    --accent:#48C6AC; --accent-soft:#173029; --brass:#D6A94E; --night:#0B1526;
+    --btn-bg:#12695B; --btn-fg:#FFFFFF;
+    --info:#7CA8E8; --info-bg:#182636; --warn:#E0AE58; --warn-bg:#2C2413; --danger:#E88178; --danger-bg:#32201E; --live:#3FBE76;
+    --shadow:0 10px 34px rgba(0,0,0,.45); --shadow-sm:0 2px 12px rgba(0,0,0,.35);
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--font); color:var(--ink); line-height:1.5;
+    background:
+      radial-gradient(1200px 700px at 15% -5%, rgba(15,92,80,.16), transparent 55%),
+      radial-gradient(1000px 700px at 110% 10%, rgba(176,129,46,.12), transparent 55%),
+      var(--ground);
+    -webkit-font-smoothing:antialiased;
+    display:flex; align-items:center; justify-content:center;
+    min-height:100dvh; padding:24px;
+  }
+  button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+  .ar{font-family:var(--ar);font-weight:500}
+  .tnum{font-variant-numeric:tabular-nums}
+
+  /* ---------- Phone shell ---------- */
+  .phone{
+    width:400px; max-width:100%; height:min(860px,94dvh);
+    background:var(--surface); border-radius:44px; position:relative; overflow:hidden;
+    box-shadow:var(--shadow), 0 0 0 10px rgba(20,35,30,.06), 0 0 0 11px rgba(20,35,30,.08);
+    display:flex; flex-direction:column;
+  }
+  @media (prefers-color-scheme:dark){ .phone{ box-shadow:var(--shadow), 0 0 0 10px rgba(255,255,255,.04);} }
+  .statusbar{
+    height:44px; flex:none; display:flex; align-items:center; justify-content:space-between;
+    padding:0 26px; font-size:14px; font-weight:600; color:var(--ink);
+    position:relative; z-index:6;
+  }
+  .statusbar .sig{display:flex;gap:6px;align-items:center}
+  .statusbar svg{display:block}
+  .screens{flex:1;position:relative;overflow:hidden}
+  .screen{
+    position:absolute; inset:0; overflow-y:auto; overflow-x:hidden;
+    display:none; padding-bottom:88px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .screen::-webkit-scrollbar{width:0}
+  .screen.active{display:block; animation:fade .32s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---------- Tab bar ---------- */
+  .tabbar{
+    position:absolute; left:0; right:0; bottom:0; height:76px; z-index:8;
+    display:flex; padding:8px 8px 18px;
+    background:color-mix(in srgb, var(--surface) 86%, transparent);
+    backdrop-filter:blur(14px); border-top:1px solid var(--line);
+  }
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--faint);font-size:10.5px;font-weight:600;letter-spacing:.02em;border-radius:12px;padding-top:4px}
+  .tab svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .tab.active{color:var(--accent)}
+
+  /* ---------- Generic ---------- */
+  .pad{padding:4px 20px 20px}
+  .scr-head{padding:6px 20px 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+  .scr-head h1{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .scr-head .sub{color:var(--muted);font-size:13px;font-weight:500}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm)}
+  .row-sep{border-top:1px solid var(--line)}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap}
+  .chip svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--btn-bg);color:var(--btn-fg);font-weight:700;font-size:15px;padding:14px 18px;border-radius:14px;width:100%;transition:transform .12s,filter .12s}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:var(--surface-2);color:var(--ink)}
+  .btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .btn.sm{width:auto;padding:10px 14px;font-size:13.5px;border-radius:11px}
+  .iconbtn{width:38px;height:38px;border-radius:11px;background:var(--surface-2);display:flex;align-items:center;justify-content:center}
+  .iconbtn svg{width:19px;height:19px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .backbtn{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-weight:600;font-size:14px;padding:2px 4px}
+  .backbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- Home hero ---------- */
+  .hero{position:relative;color:#fff;padding:14px 20px 26px;overflow:hidden;isolation:isolate}
+  .hero::before{content:"";position:absolute;inset:0;z-index:-2;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.13' stroke-width='1'%3E%3Crect x='19' y='19' width='26' height='26'/%3E%3Crect x='19' y='19' width='26' height='26' transform='rotate(45 32 32)'/%3E%3C/g%3E%3C/svg%3E");
+    background-size:56px 56px;opacity:.9}
+  .hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 30%,rgba(0,0,0,.28))}
+  .hero-bg{position:absolute;inset:0;z-index:-3;background:linear-gradient(160deg,var(--h1),var(--h2))}
+  .hero.fajr{--h1:#1c2a4d;--h2:#5b4a63}
+  .hero.dhuhr{--h1:#0d5560;--h2:#1a8b7b}
+  .hero.asr{--h1:#1f4f48;--h2:#8a6a2c}
+  .hero.maghrib{--h1:#3a2140;--h2:#a24a2c}
+  .hero.isha{--h1:#0d1830;--h2:#183a55}
+  .hero-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+  .loc{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600}
+  .loc svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9}
+  .brandmark{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px;letter-spacing:-.01em}
+  .brandmark .dome{width:22px;height:22px}
+  .hero .label{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.82}
+  .hero .masjid-name{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:3px}
+  .hero .masjid-meta{font-size:13px;opacity:.85;margin-top:2px;display:flex;align-items:center;gap:8px}
+  .dot{width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;opacity:.7}
+  .live-dot{width:8px;height:8px;border-radius:50%;background:var(--live);box-shadow:0 0 0 4px color-mix(in srgb,var(--live) 30%,transparent);display:inline-block}
+
+  .countdown{margin-top:22px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+  .countdown .cd-l .cd-lab{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+  .countdown .cd-prayer{font-size:19px;font-weight:700;margin-top:4px;display:flex;align-items:baseline;gap:8px}
+  .countdown .cd-prayer .ar{font-size:22px;opacity:.95}
+  .countdown .timer{font-size:40px;font-weight:800;letter-spacing:.01em;line-height:1;text-align:right}
+  .countdown .iqamah-at{font-size:12.5px;opacity:.82;text-align:right;margin-top:5px}
+
+  /* prayer table */
+  .prayer-card{margin:-16px 16px 0;position:relative;z-index:4}
+  .ptable{padding:6px 4px}
+  .ptable .ph{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:8px 14px 6px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+  .prow{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:11px 14px;border-radius:12px;position:relative}
+  .prow .pn{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+  .prow .pn .ar{font-size:16px;color:var(--muted);font-weight:600}
+  .prow .pt{font-size:15px;font-weight:600;color:var(--muted);text-align:right;min-width:64px}
+  .prow .pt.iq{color:var(--ink);font-weight:700}
+  .prow.next{background:var(--accent-soft)}
+  .prow.next::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--accent)}
+  .prow.next .pn{color:var(--accent)}
+  .next-pill{font-size:9.5px;font-weight:800;letter-spacing:.08em;background:var(--accent);color:#fff;padding:2px 7px;border-radius:999px;text-transform:uppercase}
+  .jumuah{display:flex;align-items:center;gap:10px;padding:12px 16px;margin-top:4px;border-radius:12px;background:color-mix(in srgb,var(--brass) 14%,transparent)}
+  .jumuah .jl{font-weight:800;color:var(--brass);font-size:14px;display:flex;align-items:center;gap:7px}
+  .jumuah .jl .ar{font-size:15px}
+  .jumuah .jt{margin-left:auto;font-weight:700;font-size:13.5px;color:var(--ink);text-align:right}
+
+  .section-title{font-size:14px;font-weight:800;letter-spacing:.01em;margin:22px 20px 10px;display:flex;align-items:center;justify-content:space-between}
+  .section-title a{color:var(--accent);font-weight:700;font-size:12.5px}
+
+  /* ---------- Directory ---------- */
+  .searchbar{display:flex;align-items:center;gap:9px;margin:2px 20px 12px;padding:12px 14px;background:var(--surface-2);border-radius:14px}
+  .searchbar svg{width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:1.9}
+  .searchbar input{flex:1;border:none;background:none;outline:none;font:inherit;font-size:15px;color:var(--ink)}
+  .searchbar input::placeholder{color:var(--faint)}
+  .seg{display:flex;gap:4px;margin:0 20px 14px;background:var(--surface-2);padding:4px;border-radius:12px}
+  .seg button{flex:1;padding:8px;border-radius:9px;font-weight:700;font-size:13px;color:var(--muted)}
+  .seg button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm)}
+  .map-wrap{margin:0 20px;position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);aspect-ratio:4/5;background:var(--surface-2)}
+  .map-wrap svg{position:absolute;inset:0;width:100%;height:100%}
+  .pin{position:absolute;transform:translate(-50%,-100%);z-index:3;filter:drop-shadow(0 3px 4px rgba(0,0,0,.28));transition:transform .12s}
+  .pin:active{transform:translate(-50%,-100%) scale(.9)}
+  .pin svg{width:30px;height:38px;position:static}
+  .pin.sel svg{width:38px;height:48px}
+  .map-card{position:absolute;left:12px;right:12px;bottom:12px;z-index:4;display:flex;align-items:center;gap:12px;padding:12px;animation:fade .25s ease}
+  .map-card .mc-name{font-weight:800;font-size:15px}
+  .map-card .mc-meta{font-size:12.5px;color:var(--muted)}
+  .recent{display:flex;gap:8px;overflow-x:auto;padding:0 20px 4px;scrollbar-width:none}
+  .recent::-webkit-scrollbar{display:none}
+  .recent .rc{flex:none;padding:8px 13px;background:var(--surface-2);border-radius:999px;font-size:12.5px;font-weight:600;color:var(--ink)}
+
+  .mlist{display:flex;flex-direction:column;gap:12px;padding:0 20px}
+  .mcard{display:flex;gap:14px;padding:14px;align-items:flex-start}
+  .m-thumb{width:56px;height:56px;border-radius:14px;flex:none;position:relative;overflow:hidden}
+  .m-thumb svg{width:100%;height:100%;display:block}
+  .mcard .mc-body{flex:1;min-width:0}
+  .mcard .mc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .mcard .mc-name{font-weight:800;font-size:15.5px;letter-spacing:-.01em}
+  .mcard .mc-addr{color:var(--muted);font-size:12.5px;margin-top:1px}
+  .mcard .mc-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .fav{flex:none;padding:2px}
+  .fav svg{width:22px;height:22px;stroke:var(--faint);fill:none;stroke-width:1.7}
+  .fav.on svg{stroke:var(--brass);fill:var(--brass)}
+  .mc-dist{font-size:12.5px;font-weight:700;color:var(--accent);white-space:nowrap}
+
+  /* ---------- Profile ---------- */
+  .prof-head{padding:6px 20px 0;display:flex;align-items:center;justify-content:space-between}
+  .photostrip{display:flex;gap:10px;overflow-x:auto;padding:12px 20px;scrollbar-width:none}
+  .photostrip::-webkit-scrollbar{display:none}
+  .photo{flex:none;width:230px;height:140px;border-radius:16px;overflow:hidden;position:relative}
+  .photo svg{width:100%;height:100%;display:block}
+  .photo .cap{position:absolute;left:12px;bottom:10px;color:#fff;font-weight:700;font-size:13px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+  .prof-title{padding:6px 20px 0}
+  .prof-title h1{font-size:23px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+  .verified{display:inline-flex;align-items:center;gap:4px;color:var(--accent);font-size:11.5px;font-weight:800;background:var(--accent-soft);padding:3px 9px;border-radius:999px}
+  .verified svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.4}
+  .prof-actions{display:flex;gap:10px;padding:14px 20px 4px}
+  .infolist{padding:6px 4px}
+  .inforow{display:flex;align-items:center;gap:13px;padding:12px 16px}
+  .inforow svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:1.8;flex:none}
+  .inforow .il-l{font-size:11px;color:var(--faint);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+  .inforow .il-v{font-size:14.5px;font-weight:600;margin-top:1px}
+  .facil{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;padding:8px 16px}
+  .fac{display:flex;align-items:center;gap:9px;padding:9px 0;font-size:13.5px;font-weight:600}
+  .fac .fi{width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:none}
+  .fac .fi svg{width:14px;height:14px;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .fac.yes .fi{background:var(--accent-soft)} .fac.yes .fi svg{stroke:var(--accent)}
+  .fac.no .fi{background:var(--surface-2)} .fac.no .fi svg{stroke:var(--faint)}
+  .fac.no{color:var(--faint)}
+
+  /* ---------- Events ---------- */
+  .announce{margin:2px 20px 4px;display:flex;flex-direction:column;gap:8px}
+  .ann{display:flex;gap:11px;padding:12px 14px;border-radius:14px;align-items:flex-start;border:1px solid var(--line)}
+  .ann .ab{font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;flex:none;margin-top:1px}
+  .ann.emergency{background:var(--danger-bg);border-color:transparent} .ann.emergency .ab{background:var(--danger);color:#fff}
+  .ann.important{background:var(--warn-bg);border-color:transparent} .ann.important .ab{background:var(--warn);color:#fff}
+  .ann.info{background:var(--info-bg);border-color:transparent} .ann.info .ab{background:var(--info);color:#fff}
+  .ann .at{font-size:13.5px;font-weight:600;line-height:1.4}
+  .ann .atime{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .elist{display:flex;flex-direction:column;gap:14px;padding:8px 20px}
+  .ecard{overflow:hidden;padding:0}
+  .ebanner{height:96px;position:relative;display:flex;align-items:flex-end;padding:10px 12px}
+  .ebanner svg{position:absolute;inset:0;width:100%;height:100%}
+  .ecat{position:relative;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.34);padding:4px 9px;border-radius:999px;backdrop-filter:blur(4px)}
+  .ebody{padding:12px 15px 15px}
+  .ebody .etitle{font-weight:800;font-size:16px;letter-spacing:-.01em}
+  .ebody .espk{color:var(--muted);font-size:13px;margin-top:2px}
+  .ebody .emeta{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--ink)}
+  .ebody .emeta svg{width:15px;height:15px;stroke:var(--accent);fill:none;stroke-width:1.8}
+  .egoing{margin-left:auto;color:var(--muted);font-weight:600}
+
+  /* event detail */
+  .ed-banner{height:180px;position:relative;display:flex;align-items:flex-end;padding:16px}
+  .ed-banner svg{position:absolute;inset:0;width:100%;height:100%}
+  .ed-actions{display:flex;gap:9px;padding:16px 20px 6px;flex-wrap:wrap}
+  .miniaction{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1;min-width:64px;padding:12px 6px;background:var(--surface-2);border-radius:13px;font-size:11.5px;font-weight:700;color:var(--ink)}
+  .miniaction svg{width:19px;height:19px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ed-meta{display:flex;flex-direction:column;gap:2px;padding:2px 4px}
+
+  /* ---------- Community ---------- */
+  .clist{display:flex;flex-direction:column;gap:12px;padding:0 20px}
+  .ccard{padding:15px}
+  .ccard .cc-top{display:flex;align-items:flex-start;gap:12px}
+  .cc-ic{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--accent-soft)}
+  .cc-ic svg{width:20px;height:20px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .cc-ic.rose{background:color-mix(in srgb,#c0568a 20%,transparent)} .cc-ic.rose svg{stroke:#c0568a}
+  .cc-ic.red{background:var(--danger-bg)} .cc-ic.red svg{stroke:var(--danger)}
+  .cc-ic.brass{background:color-mix(in srgb,var(--brass) 18%,transparent)} .cc-ic.brass svg{stroke:var(--brass)}
+  .ccard .cc-name{font-weight:800;font-size:15px}
+  .ccard .cc-desc{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .progress{height:8px;border-radius:999px;background:var(--surface-3);overflow:hidden;margin-top:12px}
+  .progress > i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 60%,var(--brass)))}
+  .praised{display:flex;justify-content:space-between;font-size:12.5px;margin-top:7px}
+  .praised b{font-weight:800} .praised .goal{color:var(--muted)}
+  .cc-foot{display:flex;align-items:center;gap:10px;margin-top:13px}
+
+  /* ---------- You ---------- */
+  .you-hero{padding:14px 20px 8px;display:flex;align-items:center;gap:14px}
+  .avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(150deg,var(--accent),var(--night));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;flex:none}
+  .you-hero .yh-name{font-size:19px;font-weight:800}
+  .you-hero .yh-role{font-size:12.5px;color:var(--muted);font-weight:600}
+  .mini-masjid{display:flex;align-items:center;gap:11px;padding:12px 16px}
+  .mini-masjid .mm-thumb{width:38px;height:38px;border-radius:10px;overflow:hidden;flex:none}
+  .mini-masjid .mm-thumb svg{width:100%;height:100%}
+  .mini-masjid .mm-name{font-weight:700;font-size:14px}
+  .mini-masjid .mm-sub{font-size:12px;color:var(--muted)}
+  .toggle{width:44px;height:26px;border-radius:999px;background:var(--surface-3);position:relative;flex:none;transition:background .18s;margin-left:auto}
+  .toggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}
+  .toggle.on{background:var(--accent)} .toggle.on::after{transform:translateX(18px)}
+  .toggle.locked{opacity:.55}
+  .setrow{display:flex;align-items:center;gap:12px;padding:14px 16px}
+  .setrow .sr-name{font-weight:600;font-size:14.5px}
+  .setrow .sr-sub{font-size:12px;color:var(--muted)}
+  .adcta{margin:16px 20px 0;padding:16px;border-radius:16px;background:linear-gradient(150deg,var(--night),#0b3830);color:#fff;position:relative;overflow:hidden}
+  .adcta h3{font-size:16px;font-weight:800}
+  .adcta p{font-size:12.5px;opacity:.85;margin-top:3px;max-width:88%}
+  .adcta .btn{margin-top:12px;background:rgba(255,255,255,.14);color:#fff;backdrop-filter:blur(4px)}
+
+  .disclaimer{text-align:center;font-size:11px;color:var(--faint);padding:18px 24px 8px;line-height:1.5}
+
+  /* toast */
+  .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);z-index:20;
+    background:var(--night);color:#fff;padding:11px 18px;border-radius:999px;font-size:13px;font-weight:600;
+    box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;white-space:nowrap;max-width:88%}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+  @media (max-width:440px){
+    body{padding:0}
+    .phone{width:100%;height:100dvh;max-width:100%;border-radius:0;box-shadow:none}
+  }
+</style>
+
+<div class="phone">
+  <div class="statusbar">
+    <span id="clock" class="tnum">9:41</span>
+    <span class="sig" aria-hidden="true">
+      <svg width="18" height="12" viewBox="0 0 18 12"><g fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="4" width="3" height="8" rx="1"/><rect x="10" y="1.5" width="3" height="10.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".35"/></g></svg>
+      <svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1 4.2a11 11 0 0 1 15 0M3.4 6.8a7.4 7.4 0 0 1 10.2 0M6 9.4a3.7 3.7 0 0 1 5 0"/><circle cx="8.5" cy="11" r=".7" fill="currentColor" stroke="none"/></svg>
+      <svg width="26" height="13" viewBox="0 0 26 13"><rect x="0.5" y="0.5" width="21" height="12" rx="3.2" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="16" height="9" rx="1.8" fill="currentColor"/><rect x="23" y="4" width="2" height="5" rx="1" fill="currentColor" opacity=".5"/></svg>
+    </span>
+  </div>
+
+  <div class="screens">
+    <!-- HOME -->
+    <section class="screen active" data-screen="home">
+      <div class="hero isha" id="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-top">
+          <span class="loc">
+            <svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>
+            Whitechapel, London
+          </span>
+          <span class="brandmark">
+            <svg class="dome" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c-.9 1.3-.9 2.4 0 3.4"/><path d="M5 20V11c0-4 3-6.5 7-6.5s7 2.5 7 6.5v9"/><path d="M3.5 20h17M9 20v-3a3 3 0 0 1 6 0v3"/></svg>
+          </span>
+        </div>
+        <div class="label">Nearest masjid</div>
+        <div class="masjid-name" id="hero-masjid">East London Mosque</div>
+        <div class="masjid-meta"><span>0.4 mi</span><span class="dot"></span><span style="display:inline-flex;align-items:center;gap:6px"><span class="live-dot"></span>Open now</span></div>
+        <div class="countdown">
+          <div class="cd-l">
+            <div class="cd-lab">Next prayer</div>
+            <div class="cd-prayer"><span class="ar" id="cd-ar">العشاء</span><span id="cd-en">Isha</span></div>
+          </div>
+          <div>
+            <div class="timer tnum" id="timer">00:00:00</div>
+            <div class="iqamah-at" id="cd-iq">Iqamah 10:45 PM</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prayer-card card">
+        <div class="ptable" id="home-ptable"></div>
+      </div>
+
+      <div class="pad" style="padding-top:16px;display:flex;gap:10px">
+        <button class="btn" onclick="directions()"><svg viewBox="0 0 24 24"><path d="M12 3 4 21l8-4 8 4Z"/></svg>Directions</button>
+        <button class="btn ghost sm" style="flex:none" onclick="openProfile('elm')">View masjid</button>
+      </div>
+
+      <div class="section-title">Following <a onclick="goTab('you')">See all</a></div>
+      <div class="mlist" id="home-following"></div>
+    </section>
+
+    <!-- DIRECTORY -->
+    <section class="screen" data-screen="directory">
+      <div class="scr-head"><div><h1>Find a masjid</h1><div class="sub">2,140 masjids nearby · sample data</div></div></div>
+      <div class="searchbar">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="search" placeholder="Search name, city or postcode" oninput="renderList()" />
+      </div>
+      <div class="seg"><button id="seg-map" class="on" onclick="setView('map')">Map</button><button id="seg-list" onclick="setView('list')">List</button></div>
+
+      <div id="view-map">
+        <div class="map-wrap" id="map"></div>
+      </div>
+      <div id="view-list" style="display:none">
+        <div class="eyebrow" style="padding:0 20px 8px">Recently visited</div>
+        <div class="recent" id="recent"></div>
+        <div class="eyebrow" style="padding:14px 20px 8px">Nearby</div>
+        <div class="mlist" id="dir-list"></div>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section class="screen" data-screen="profile">
+      <div class="prof-head"><button class="backbtn" onclick="back()"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>Back</button>
+        <button class="fav" id="prof-fav" onclick="toggleFav(currentMasjid,this)"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
+      </div>
+      <div class="photostrip" id="prof-photos"></div>
+      <div class="prof-title"><h1><span id="prof-name">Masjid</span></h1>
+        <div style="margin-top:8px;display:flex;align-items:center;gap:8px"><span class="verified"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 7"/></svg>Verified masjid</span><span class="chip" id="prof-dist"></span></div>
+      </div>
+      <div class="prof-actions">
+        <button class="btn" id="prof-follow" onclick="toggleFollow(currentMasjid)"></button>
+        <button class="btn ghost" onclick="directions()"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9"><path d="M12 3 4 21l8-4 8 4Z"/></svg></button>
+      </div>
+
+      <div class="section-title">Today's prayers</div>
+      <div class="card" style="margin:0 20px"><div class="ptable" id="prof-ptable"></div></div>
+
+      <div class="section-title">Details</div>
+      <div class="card" style="margin:0 20px"><div class="infolist" id="prof-info"></div></div>
+
+      <div class="section-title">Facilities</div>
+      <div class="card" style="margin:0 20px"><div class="facil" id="prof-facil"></div></div>
+
+      <div class="section-title">Jumu'ah</div>
+      <div class="card" style="margin:0 20px"><div class="infolist" id="prof-jumuah"></div></div>
+
+      <div class="section-title">Ramadan & Eid</div>
+      <div class="card" style="margin:0 20px 8px"><div class="infolist" id="prof-ramadan"></div></div>
+    </section>
+
+    <!-- EVENTS -->
+    <section class="screen" data-screen="events">
+      <div class="scr-head"><div><h1>Events</h1><div class="sub" id="ev-context">East London Mosque</div></div>
+        <div class="iconbtn" onclick="toast('Notifications')"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div>
+      </div>
+      <div class="eyebrow" style="padding:0 20px 8px">Announcements</div>
+      <div class="announce" id="announce"></div>
+      <div class="section-title">Upcoming</div>
+      <div class="elist" id="elist"></div>
+    </section>
+
+    <!-- EVENT DETAIL -->
+    <section class="screen" data-screen="event">
+      <div class="prof-head"><button class="backbtn" onclick="back()"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>Back</button></div>
+      <div class="ed-banner" id="ed-banner"></div>
+      <div class="pad" style="padding-top:14px">
+        <h1 id="ed-title" style="font-size:22px;font-weight:800;letter-spacing:-.02em"></h1>
+        <div id="ed-speaker" style="color:var(--muted);font-size:14px;margin-top:3px"></div>
+      </div>
+      <div class="card" style="margin:0 20px"><div class="infolist" id="ed-info"></div></div>
+      <div class="ed-actions" id="ed-actions"></div>
+      <div class="pad"><p id="ed-desc" style="color:var(--ink);font-size:14.5px;line-height:1.6"></p></div>
+      <div class="pad" style="padding-top:0"><button class="btn" id="ed-rsvp" onclick="toggleRsvp(currentEvent)"></button></div>
+    </section>
+
+    <!-- COMMUNITY -->
+    <section class="screen" data-screen="community">
+      <div class="scr-head"><div><h1>Community</h1><div class="sub">East London Mosque</div></div></div>
+
+      <div class="section-title">Donation campaigns</div>
+      <div class="clist" id="donations"></div>
+
+      <div class="section-title">Volunteer</div>
+      <div class="clist" id="volunteer"></div>
+
+      <div class="section-title">Drives</div>
+      <div class="clist" id="drives"></div>
+
+      <div class="section-title">Classes</div>
+      <div class="clist" id="classes"></div>
+
+      <div class="section-title">New to Islam</div>
+      <div class="clist" id="newmuslim"></div>
+      <div class="disclaimer">All masjids, prayer times, events and campaigns shown are sample data for demonstration.</div>
+    </section>
+
+    <!-- YOU -->
+    <section class="screen" data-screen="you">
+      <div class="scr-head"><div><h1>You</h1></div></div>
+      <div class="you-hero">
+        <div class="avatar">Y</div>
+        <div><div class="yh-name">Yousuf</div><div class="yh-role">Registered user · London</div></div>
+      </div>
+
+      <div class="section-title">Following</div>
+      <div class="card" style="margin:0 20px" id="you-following"></div>
+
+      <div class="section-title">Favorites</div>
+      <div class="card" style="margin:0 20px" id="you-favorites"></div>
+
+      <div class="section-title">Notifications</div>
+      <div class="card" style="margin:0 20px" id="you-notifs"></div>
+
+      <div class="adcta">
+        <h3>Manage a masjid?</h3>
+        <p>Claim and verify your masjid to update iqamah times, post announcements and create events.</p>
+        <button class="btn" onclick="toast('Masjid verification — coming soon')">Claim your masjid</button>
+      </div>
+      <div class="disclaimer">Prototype · account and role features are illustrative only.</div>
+    </section>
+  </div>
+
+  <nav class="tabbar">
+    <button class="tab active" data-tab="home" onclick="goTab('home')"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</button>
+    <button class="tab" data-tab="directory" onclick="goTab('directory')"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>Find</button>
+    <button class="tab" data-tab="events" onclick="goTab('events')"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/></svg>Events</button>
+    <button class="tab" data-tab="community" onclick="goTab('community')"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><path d="M3.5 20c0-3.3 2.5-5.5 5.5-5.5S14.5 16.7 14.5 20"/><path d="M16 6.2A3 3 0 0 1 16 12M17 14.6c2.4.5 4 2.6 4 5.4"/></svg>Community</button>
+    <button class="tab" data-tab="you" onclick="goTab('you')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c0-3.6 3-6.5 7-6.5s7 2.9 7 6.5"/></svg>You</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ---------------- Sample data (demonstration only) ---------------- */
+const PRAYERS=[
+  {k:'fajr',en:'Fajr',ar:'الفجر'},{k:'dhuhr',en:'Dhuhr',ar:'الظهر'},
+  {k:'asr',en:'Asr',ar:'العصر'},{k:'maghrib',en:'Maghrib',ar:'المغرب'},{k:'isha',en:'Isha',ar:'العشاء'}
+];
+const masjids=[
+  {id:'elm',name:'East London Mosque',area:'Whitechapel',dist:'0.4 mi',x:'57%',y:'54%',hue:172,
+   addr:'82-92 Whitechapel Rd, London E1 1JQ',phone:'+44 20 7650 3000',web:'eastlondonmosque.org.uk',
+   email:'info@eastlondonmosque.org.uk',imams:['Shaykh Abdul Qayum'],langs:['English','Arabic','Bengali','Urdu'],
+   fac:{women:true,wudu:true,parking:true,wheelchair:true,children:true},khutbah:'English & Arabic',
+   jumuah:['1st jama’ah — 1:15 PM','2nd jama’ah — 2:00 PM'],
+   ramadan:'Taraweeh — 20 rak’ah after Isha nightly',eid:'3 jama’ahs: 7:00, 8:30 & 10:00 AM · Weavers Fields',
+   times:{fajr:['3:02','3:20'],dhuhr:['1:05','1:25'],asr:['6:10','6:30'],maghrib:['9:12','9:17'],isha:['10:30','10:45']}},
+  {id:'lcm',name:'London Central Mosque',area:'Regent’s Park',dist:'2.1 mi',x:'40%',y:'36%',hue:196,
+   addr:'146 Park Rd, London NW8 7RG',phone:'+44 20 7724 3363',web:'iccuk.org',email:'office@iccuk.org',
+   imams:['Dr Ahmad Al-Dubayan'],langs:['Arabic','English'],
+   fac:{women:true,wudu:true,parking:true,wheelchair:true,children:true},khutbah:'Arabic & English',
+   jumuah:['1:30 PM'],ramadan:'Taraweeh after Isha · nightly khatm program',eid:'Two jama’ahs: 7:30 & 9:30 AM',
+   times:{fajr:['3:05','3:25'],dhuhr:['1:10','1:30'],asr:['6:15','6:35'],maghrib:['9:12','9:18'],isha:['10:32','10:50']}},
+  {id:'nlcm',name:'North London Central Mosque',area:'Finsbury Park',dist:'3.7 mi',x:'52%',y:'27%',hue:150,
+   addr:'7-15 St Thomas’s Rd, London N4 2QH',phone:'+44 20 7354 8858',web:'nlcm.co.uk',email:'info@nlcm.co.uk',
+   imams:['Shaykh Mohammed Mahmoud'],langs:['English','Arabic','Turkish','Somali'],
+   fac:{women:true,wudu:true,parking:false,wheelchair:true,children:true},khutbah:'English',
+   jumuah:['1st — 1:20 PM','2nd — 2:05 PM'],ramadan:'Taraweeh 8 & 20 rak’ah options',eid:'8:00 & 9:30 AM',
+   times:{fajr:['3:08','3:28'],dhuhr:['1:08','1:28'],asr:['6:12','6:32'],maghrib:['9:11','9:16'],isha:['10:31','10:48']}},
+  {id:'lic',name:'Lewisham Islamic Centre',area:'Lewisham',dist:'5.6 mi',x:'66%',y:'75%',hue:32,
+   addr:'363-365 Lewisham High St, London SE13 6NZ',phone:'+44 20 8690 4881',web:'lewishamislamiccentre.com',
+   email:'info@lic.org.uk',imams:['Shaykh Shafiur Rahman'],langs:['English','Somali','Arabic','Bengali'],
+   fac:{women:true,wudu:true,parking:false,wheelchair:true,children:true},khutbah:'English',
+   jumuah:['1:15 PM','2:00 PM'],ramadan:'Community iftar nightly · taraweeh 20 rak’ah',eid:'7:30, 9:00 & 10:30 AM',
+   times:{fajr:['3:06','3:26'],dhuhr:['1:07','1:27'],asr:['6:11','6:31'],maghrib:['9:13','9:18'],isha:['10:33','10:49']}},
+  {id:'hcm',name:'Harrow Central Mosque',area:'Harrow',dist:'8.3 mi',x:'19%',y:'31%',hue:264,
+   addr:'Station Rd, Harrow HA1 2TU',phone:'+44 20 8427 5859',web:'harrowmosque.org',email:'admin@harrowmosque.org',
+   imams:['Shaykh Yunus Dudhwala'],langs:['English','Gujarati','Urdu','Arabic'],
+   fac:{women:true,wudu:true,parking:true,wheelchair:true,children:true},khutbah:'English',
+   jumuah:['1:00 PM','1:45 PM'],ramadan:'Taraweeh 20 rak’ah · Laylatul Qadr qiyam',eid:'7:00, 8:30, 10:00 AM',
+   times:{fajr:['3:10','3:30'],dhuhr:['1:12','1:32'],asr:['6:16','6:36'],maghrib:['9:10','9:15'],isha:['10:34','10:52']}}
+];
+const CATS={
+  'Tafsir Class':172,'Youth Night':218,'Sisters Circle':330,'Community Dinner':38,
+  'Marriage Seminar':185,'Quran Competition':270,'Eid Festival':45
+};
+const events=[
+  {id:'e1',cat:'Tafsir Class',title:'Weekly Tafsir: Surah Al-Kahf',speaker:'Shaykh Abdul Qayum',date:'Every Thursday',time:'After Isha · 10:45–11:45 PM',going:42,
+   desc:'A weekly reflective study through Surah Al-Kahf, connecting its lessons to daily life. Open to all brothers and sisters; separate seating provided.'},
+  {id:'e2',cat:'Youth Night',title:'Brothers’ Youth Halaqah',speaker:'Ustadh Yusuf Patel',date:'Fri 25 Jul',time:'7:30–9:00 PM',going:68,
+   desc:'An evening for young brothers (14–21): a short reminder, open Q&A, football and food. Come as you are and bring a friend.'},
+  {id:'e3',cat:'Sisters Circle',title:'Sisters’ Tarbiyah Circle',speaker:'Ustadha Maryam Ali',date:'Sat 26 Jul',time:'2:00–4:00 PM',going:35,
+   desc:'A warm sisters-only gathering focused on purification of the heart, with tea and light refreshments afterwards. Childcare available.'},
+  {id:'e4',cat:'Community Dinner',title:'Community Reunion Dinner',speaker:'All welcome',date:'Sun 27 Jul',time:'6:30–9:00 PM',going:120,
+   desc:'Our termly community dinner — a chance for families to break bread together and welcome new members of the congregation. Free; donations welcome.'},
+  {id:'e5',cat:'Marriage Seminar',title:'Building a Blessed Marriage',speaker:'Shaykh Ali Hammuda',date:'Sat 2 Aug',time:'10:00 AM–4:00 PM',going:90,reg:true,
+   desc:'A full-day seminar on the Prophetic model of marriage — communication, rights, and mercy between spouses. Registration required; limited places.'},
+  {id:'e6',cat:'Quran Competition',title:'Annual Qur’an Recitation Competition',speaker:'Multiple judges',date:'Sat 9 Aug',time:'11:00 AM–5:00 PM',going:54,live:true,
+   desc:'Our annual competition across memorization and tajweed categories for all ages, followed by a prize ceremony. Livestreamed for families abroad.'}
+];
+const announcements=[
+  {p:'emergency',t:'Wudu area closed for a burst pipe — please use the annex facilities by the car park.',time:'30 min ago'},
+  {p:'important',t:'Tonight’s tafsir begins after Isha (10:45 PM), not after Maghrib.',time:'2 hours ago'},
+  {p:'info',t:'Car park resurfacing Mon–Tue. Please use street parking; allow extra time for Jumu’ah.',time:'Yesterday'}
+];
+const donations=[
+  {name:'Masjid Expansion Fund',desc:'New sisters’ prayer hall & wudu facilities',raised:184000,goal:300000},
+  {name:'Zakat & Sadaqah — Local Families',desc:'Direct support for families in the borough',raised:12400,goal:20000}
+];
+const volunteer=[
+  {name:'Weekend food bank sorting',desc:'6 volunteers needed · Saturday mornings'},
+  {name:'New Muslim mentorship',desc:'Brothers & sisters welcome · flexible'},
+  {name:'Event setup & stewarding',desc:'Ongoing · training provided'}
+];
+const drives=[
+  {name:'Ramadan Food Parcels Drive',desc:'Drop-off this weekend · main foyer',ic:'brass'},
+  {name:'NHS Community Blood Drive',desc:'Sun 3 Aug · 10 AM–4 PM · Main Hall',ic:'red'}
+];
+const classes=[
+  {name:'Beginner’s Arabic (Nahw)',desc:'Tuesdays · 7:30 PM'},
+  {name:'Tajweed for Adults',desc:'Wednesdays · 8:00 PM'},
+  {name:'Seerah Study Circle',desc:'Sundays · 11:00 AM'}
+];
+const newmuslim=[
+  {name:'New Muslim Starter Pack',desc:'Guided basics: salah, wudu, first steps'},
+  {name:'1-to-1 Mentorship',desc:'Paired with a local brother or sister'},
+  {name:'Shahada support',desc:'Take your shahada with community around you'}
+];
+
+/* ---------------- State ---------------- */
+let favs=new Set(['elm','nlcm']);
+let follows=new Set(['elm','lcm']);
+let rsvps=new Set();
+let currentMasjid='elm', currentEvent=null, view='map';
+let stack=[], curScreen='home';
+const $=id=>document.getElementById(id);
+const money=n=>'£'+n.toLocaleString('en-GB');
+
+/* ---------------- SVG helpers ---------------- */
+function thumbSVG(hue){return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g${hue}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue},42%,42%)"/><stop offset="1" stop-color="hsl(${hue+18},46%,26%)"/></linearGradient></defs><rect width="100" height="100" fill="url(#g${hue})"/><g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"><path d="M50 30c-3 4-3 7 0 10"/><path d="M30 82V52c0-11 9-18 20-18s20 7 20 18v30"/><path d="M24 82h52M40 82V70a10 10 0 0 1 20 0v12"/></g></svg>`;}
+function bannerSVG(hue,h){return `<svg viewBox="0 0 300 ${h}" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="b${hue}${h}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue},48%,40%)"/><stop offset="1" stop-color="hsl(${hue+22},52%,24%)"/></linearGradient></defs><rect width="300" height="${h}" fill="url(#b${hue}${h})"/><g fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.4"><rect x="235" y="${h/2-26}" width="36" height="36"/><rect x="235" y="${h/2-26}" width="36" height="36" transform="rotate(45 253 ${h/2-8})"/><circle cx="40" cy="${h-14}" r="34"/></g></svg>`;}
+function pinSVG(sel){return `<svg viewBox="0 0 30 38"><path d="M15 1C8 1 3 6 3 13c0 8 12 24 12 24s12-16 12-24C27 6 22 1 15 1Z" fill="var(--accent)" stroke="#fff" stroke-width="1.6"/><path d="M15 8c-1.4 1.6-1.4 3 0 4.4M9.5 22v-6c0-3 2.5-5 5.5-5s5.5 2 5.5 5v6" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>`;}
+
+/* ---------------- Prayer time logic ---------------- */
+function to24(hm,key){ // times stored 12h-ish; fajr/dhuhr etc. — infer AM/PM
+  let [h,m]=hm.split(':').map(Number);
+  // fajr = AM; dhuhr..isha = PM (dhuhr 1 => 13)
+  if(key==='fajr'){ /* am */ } else { if(h<12) h+=12; }
+  return h*60+m;
+}
+function fmt12(hm){let [h,m]=hm.split(':').map(Number);let key=h; // hm already display-ish
+  return hm;}
+function label12(hm,key){let [h,m]=hm.split(':').map(Number);let ap='AM';let hh=h;
+  if(key==='fajr'){ap='AM';} else {ap='PM';}
+  return `${hh}:${String(m).padStart(2,'0')} ${ap}`;}
+function nextPrayer(m){
+  const now=new Date(); const nowMin=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+  for(const p of PRAYERS){ const iq=to24(m.times[p.k][1],p.k); if(iq>nowMin) return {p,mins:iq,tom:false}; }
+  return {p:PRAYERS[0],mins:to24(m.times.fajr[1],'fajr'),tom:true};
+}
+function tick(){
+  const m=masjids.find(x=>x.id==='elm');
+  const np=nextPrayer(m);
+  const now=new Date();
+  let target=new Date(now); target.setHours(0,0,0,0); target.setMinutes(np.mins);
+  if(np.tom) target.setDate(target.getDate()+1);
+  let diff=Math.max(0,Math.floor((target-now)/1000));
+  const hh=String(Math.floor(diff/3600)).padStart(2,'0');
+  const mm=String(Math.floor(diff%3600/60)).padStart(2,'0');
+  const ss=String(diff%60).padStart(2,'0');
+  $('timer').textContent=`${hh}:${mm}:${ss}`;
+  $('cd-ar').textContent=np.p.ar; $('cd-en').textContent=np.p.en;
+  $('cd-iq').textContent='Iqamah '+label12(m.times[np.p.k][1],np.p.k);
+  $('hero').className='hero '+np.p.k;
+  document.querySelectorAll('#home-ptable .prow').forEach(r=>{
+    r.classList.toggle('next', r.dataset.k===np.p.k && !np.tom);
+    const pill=r.querySelector('.next-pill'); if(pill) pill.style.display=(r.dataset.k===np.p.k&&!np.tom)?'inline-block':'none';
+  });
+}
+function clock(){const d=new Date();let h=d.getHours()%12||12;$('clock').textContent=`${h}:${String(d.getMinutes()).padStart(2,'0')}`;}
+
+/* ---------------- Renderers ---------------- */
+function ptableHTML(m,withNextPill){
+  let h='<div class="ph"><span>Prayer</span><span>Begins</span><span>Iqamah</span></div>';
+  for(const p of PRAYERS){
+    h+=`<div class="prow" data-k="${p.k}"><div class="pn">${p.en}<span class="ar">${p.ar}</span>${withNextPill?'<span class="next-pill" style="display:none">Next</span>':''}</div>`+
+       `<div class="pt">${label12(m.times[p.k][0],p.k)}</div><div class="pt iq tnum">${label12(m.times[p.k][1],p.k)}</div></div>`;
+  }
+  h+=`<div class="jumuah"><span class="jl">Jumu’ah<span class="ar">الجمعة</span></span><span class="jt">${m.jumuah.join('<br>')}</span></div>`;
+  return h;
+}
+function miniMasjid(m,sub){return `<div class="mini-masjid" onclick="openProfile('${m.id}')"><div class="mm-thumb">${thumbSVG(m.hue)}</div><div><div class="mm-name">${m.name}</div><div class="mm-sub">${sub||m.area}</div></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="2" style="margin-left:auto"><path d="m9 5 7 7-7 7"/></svg></div>`;}
+
+function mcardHTML(m){
+  const chips=[];
+  if(m.fac.women) chips.push(`<span class="chip">Sisters area</span>`);
+  if(m.fac.wudu) chips.push(`<span class="chip">Wudu</span>`);
+  if(m.fac.parking) chips.push(`<span class="chip">Parking</span>`);
+  return `<div class="mcard card"><div class="m-thumb" onclick="openProfile('${m.id}')">${thumbSVG(m.hue)}</div>`+
+    `<div class="mc-body" onclick="openProfile('${m.id}')"><div class="mc-top"><div><div class="mc-name">${m.name}</div><div class="mc-addr">${m.area} · ${m.addr.split(',')[0]}</div></div><span class="mc-dist">${m.dist}</span></div>`+
+    `<div class="mc-tags">${chips.join('')}</div></div>`+
+    `<button class="fav ${favs.has(m.id)?'on':''}" onclick="event.stopPropagation();toggleFav('${m.id}',this)"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button></div>`;
+}
+function renderList(){
+  const q=($('search').value||'').toLowerCase().trim();
+  const list=masjids.filter(m=>!q||m.name.toLowerCase().includes(q)||m.area.toLowerCase().includes(q)||m.addr.toLowerCase().includes(q));
+  $('dir-list').innerHTML=list.length?list.map(mcardHTML).join(''):'<div style="color:var(--muted);font-size:14px;padding:8px 4px">No masjids match your search.</div>';
+}
+function renderMap(){
+  const svg=`<svg viewBox="0 0 320 400" preserveAspectRatio="xMidYMid slice">
+    <rect width="320" height="400" fill="var(--surface-2)"/>
+    <g stroke="var(--line)" stroke-width="1.4" fill="none">
+      <path d="M-10 90H330M-10 190H330M-10 300H330M70 -10V410M170 -10V410M250 -10V410"/>
+    </g>
+    <path d="M-10 250 C60 230 90 300 150 285 S250 250 330 285" fill="none" stroke="hsl(200,45%,55%)" stroke-opacity=".5" stroke-width="16" stroke-linecap="round"/>
+    <g fill="hsl(150,35%,55%)" fill-opacity=".28"><circle cx="210" cy="120" r="42"/><circle cx="70" cy="330" r="34"/></g>
+  </svg>`;
+  $('map').innerHTML=svg+masjids.map(m=>`<button class="pin ${m.id===currentMasjid?'sel':''}" style="left:${m.x};top:${m.y}" onclick="selectPin('${m.id}')" aria-label="${m.name}">${pinSVG()}</button>`).join('')+mapCardHTML(masjids.find(m=>m.id===currentMasjid));
+}
+function mapCardHTML(m){return `<div class="map-card card" onclick="openProfile('${m.id}')"><div class="m-thumb" style="width:46px;height:46px">${thumbSVG(m.hue)}</div><div style="flex:1"><div class="mc-name">${m.name}</div><div class="mc-meta">${m.area} · ${m.dist}</div></div><span class="mc-dist">View ›</span></div>`;}
+function selectPin(id){currentMasjid=id;renderMap();}
+
+function openProfile(id){
+  currentMasjid=id; const m=masjids.find(x=>x.id===id);
+  $('prof-name').textContent=m.name;
+  $('prof-dist').innerHTML=`<svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z"/></svg>${m.dist} · ${m.area}`;
+  $('prof-photos').innerHTML=[m.hue,m.hue+40,m.hue+80].map((h,i)=>`<div class="photo">${bannerSVG(h,140)}<span class="cap">${['Prayer hall','Entrance','Community'][i]}</span></div>`).join('');
+  $('prof-ptable').innerHTML=ptableHTML(m,false);
+  $('prof-info').innerHTML=[
+    ['pin',m.addr,'Address'],['phone',m.phone,'Phone'],['globe',m.web,'Website'],
+    ['mail',m.email,'Email'],['user',m.imams.join(', '),'Imam'],['globe2',m.langs.join(' · '),'Languages']
+  ].map(([ic,v,l])=>`<div class="inforow">${infoIcon(ic)}<div><div class="il-l">${l}</div><div class="il-v">${v}</div></div></div>`).join('');
+  const facs=[['women','Sisters’ prayer area'],['wudu','Wudu facilities'],['parking','Parking'],['wheelchair','Wheelchair access'],['children','Children’s area']];
+  $('prof-facil').innerHTML=facs.map(([k,l])=>`<div class="fac ${m.fac[k]?'yes':'no'}"><span class="fi">${m.fac[k]?'<svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 7"/></svg>':'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>'}</span>${l}</div>`).join('');
+  $('prof-jumuah').innerHTML=`<div class="inforow">${infoIcon('mic')}<div><div class="il-l">Khutbah language</div><div class="il-v">${m.khutbah}</div></div></div>`+
+    `<div class="inforow">${infoIcon('clock')}<div><div class="il-l">Times</div><div class="il-v">${m.jumuah.join('<br>')}</div></div></div>`;
+  $('prof-ramadan').innerHTML=`<div class="inforow">${infoIcon('moon')}<div><div class="il-l">Ramadan</div><div class="il-v">${m.ramadan}</div></div></div>`+
+    `<div class="inforow">${infoIcon('star')}<div><div class="il-l">Eid prayer</div><div class="il-v">${m.eid}</div></div></div>`;
+  updateFollowBtn(); updateFavBtn();
+  openScreen('profile');
+}
+function infoIcon(t){const p={
+  pin:'<path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/>',
+  phone:'<path d="M5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5V19a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 1-2Z"/>',
+  globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 2.5 14 0 17M12 3.5c-2.5 2.5-2.5 14 0 17"/>',
+  globe2:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 2.5 14 0 17M12 3.5c-2.5 2.5-2.5 14 0 17"/>',
+  mail:'<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
+  user:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 20c0-3.4 2.9-6 6.5-6s6.5 2.6 6.5 6"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',
+  star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'
+}[t]||'';return `<svg viewBox="0 0 24 24">${p}</svg>`;}
+
+function updateFollowBtn(){const on=follows.has(currentMasjid);const b=$('prof-follow');
+  b.innerHTML=on?'<svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="m5 12 4 4L19 7"/></svg>Following':'Follow masjid';
+  b.classList.toggle('ghost',on);}
+function updateFavBtn(){$('prof-fav').classList.toggle('on',favs.has(currentMasjid));}
+function toggleFollow(id){follows.has(id)?follows.delete(id):follows.add(id);updateFollowBtn();renderFollowing();toast(follows.has(id)?'Following '+masjids.find(m=>m.id===id).name:'Unfollowed');}
+function toggleFav(id,el){favs.has(id)?favs.delete(id):favs.add(id);if(el)el.classList.toggle('on',favs.has(id));updateFavBtn();renderYou();}
+
+/* events */
+function renderEvents(){
+  $('announce').innerHTML=announcements.map(a=>`<div class="ann ${a.p}"><span class="ab">${a.p}</span><div><div class="at">${a.t}</div><div class="atime">${a.time}</div></div></div>`).join('');
+  $('elist').innerHTML=events.map(ev=>{const hue=CATS[ev.cat];
+    return `<div class="ecard card" onclick="openEvent('${ev.id}')"><div class="ebanner">${bannerSVG(hue,96)}<span class="ecat">${ev.cat}</span></div>`+
+    `<div class="ebody"><div class="etitle">${ev.title}</div><div class="espk">${ev.speaker}</div>`+
+    `<div class="emeta"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/></svg>${ev.date} · ${ev.time}<span class="egoing">${ev.going+(rsvps.has(ev.id)?1:0)} going</span></div></div></div>`;
+  }).join('');
+}
+function openEvent(id){currentEvent=id;const ev=events.find(e=>e.id===id);const hue=CATS[ev.cat];
+  $('ed-banner').innerHTML=bannerSVG(hue,180)+`<span class="ecat">${ev.cat}</span>`;
+  $('ed-title').textContent=ev.title; $('ed-speaker').textContent=ev.speaker;
+  $('ed-info').innerHTML=`<div class="inforow">${infoIcon('clock')}<div><div class="il-l">When</div><div class="il-v">${ev.date} · ${ev.time}</div></div></div>`+
+    `<div class="inforow">${infoIcon('pin')}<div><div class="il-l">Where</div><div class="il-v">East London Mosque · Main Hall</div></div></div>`+
+    `<div class="inforow">${infoIcon('user')}<div><div class="il-l">Attending</div><div class="il-v">${ev.going+(rsvps.has(id)?1:0)} going</div></div></div>`;
+  const acts=[['cal','Add to calendar'],['share','Share']]; if(ev.reg)acts.push(['reg','Register']); if(ev.live)acts.push(['live','Livestream']);
+  const ai={cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3M12 13v4M10 15h4"/>',share:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8 15.8 7.2M8.2 13.2l7.6 3.6"/>',reg:'<path d="M4 6h16v12H4z"/><path d="M4 9h16M8 13h5"/>',live:'<path d="m10 8 6 4-6 4Z"/><rect x="3.5" y="5" width="17" height="14" rx="2.5"/>'};
+  $('ed-actions').innerHTML=acts.map(([k,l])=>`<button class="miniaction" onclick="toast('${l} — demo')"><svg viewBox="0 0 24 24">${ai[k]}</svg>${l}</button>`).join('');
+  $('ed-desc').textContent=ev.desc;
+  updateRsvpBtn();
+  openScreen('event');
+}
+function updateRsvpBtn(){const on=rsvps.has(currentEvent);const b=$('ed-rsvp');
+  b.innerHTML=on?'<svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="m5 12 4 4L19 7"/></svg>You’re going':'RSVP to this event';
+  b.classList.toggle('ghost',on);}
+function toggleRsvp(id){rsvps.has(id)?rsvps.delete(id):rsvps.add(id);updateRsvpBtn();renderEvents();
+  const ev=events.find(e=>e.id===id);$('ed-info').querySelectorAll('.il-v')[2].textContent=(ev.going+(rsvps.has(id)?1:0))+' going';
+  toast(rsvps.has(id)?'RSVP confirmed':'RSVP cancelled');}
+
+/* community */
+function renderCommunity(){
+  $('donations').innerHTML=donations.map(d=>{const pct=Math.round(d.raised/d.goal*100);
+    return `<div class="ccard card"><div class="cc-top"><span class="cc-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-2 5 5 0 0 1 9 2c-2 4.5-9 9-9 9Z"/></svg></span><div style="flex:1"><div class="cc-name">${d.name}</div><div class="cc-desc">${d.desc}</div></div></div>`+
+    `<div class="progress"><i style="width:${pct}%"></i></div><div class="praised"><span><b>${money(d.raised)}</b> raised</span><span class="goal">of ${money(d.goal)} · ${pct}%</span></div>`+
+    `<div class="cc-foot"><button class="btn sm" onclick="toast('Donate — demo')">Donate</button><button class="btn ghost sm" onclick="toast('Shared — demo')">Share</button></div></div>`;
+  }).join('');
+  $('volunteer').innerHTML=volunteer.map(v=>ccRow(v,'<circle cx="9" cy="8" r="3"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M17 8v6M14 11h6"/>','','Volunteer')).join('');
+  $('drives').innerHTML=drives.map(d=>ccRow(d,d.ic==='red'?'<path d="M12 3s6 5.5 6 10a6 6 0 0 1-12 0c0-4.5 6-10 6-10Z"/>':'<path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',d.ic,'Sign up')).join('');
+  $('classes').innerHTML=classes.map(c=>ccRow(c,'<path d="M3 7l9-4 9 4-9 4-9-4Z"/><path d="M7 9v5c0 1.5 2.2 2.5 5 2.5s5-1 5-2.5V9"/>','','Register')).join('');
+  $('newmuslim').innerHTML=newmuslim.map(n=>ccRow(n,'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>','brass','Learn more')).join('');
+}
+function ccRow(o,icon,cls,btn){return `<div class="ccard card"><div class="cc-top"><span class="cc-ic ${cls||''}"><svg viewBox="0 0 24 24">${icon}</svg></span><div style="flex:1"><div class="cc-name">${o.name}</div><div class="cc-desc">${o.desc}</div></div><button class="btn sm" style="align-self:center" onclick="event.stopPropagation();toast('${btn} — demo')">${btn}</button></div></div>`;}
+
+/* you */
+function renderFollowing(){
+  const list=masjids.filter(m=>follows.has(m.id));
+  $('home-following').innerHTML=list.slice(0,2).map(m=>mcardHTML(m)).join('')||'<div style="color:var(--muted);font-size:13px;padding:0 20px">Not following any masjid yet.</div>';
+}
+function renderYou(){
+  const fl=masjids.filter(m=>follows.has(m.id));
+  const fv=masjids.filter(m=>favs.has(m.id));
+  $('you-following').innerHTML=fl.length?fl.map((m,i)=>miniMasjid(m,fl.length&&i<fl.length-1?m.area:m.area)).join('<div class="row-sep"></div>'):'<div style="padding:14px 16px;color:var(--muted);font-size:13px">None yet</div>';
+  $('you-favorites').innerHTML=fv.length?fv.map(m=>miniMasjid(m)).join('<div class="row-sep"></div>'):'<div style="padding:14px 16px;color:var(--muted);font-size:13px">None yet</div>';
+  const notifs=[['Prayer time changes','When a followed masjid updates iqamah',1,0],['Friday reminders','Jumu’ah time each Friday',1,0],['Ramadan reminders','Iftar, suhoor & taraweeh',1,0],['Event reminders','Events you’ve RSVP’d to',1,0],['Community & fundraisers','Volunteering and campaigns',0,0],['Emergency alerts','Always on for safety',1,1]];
+  $('you-notifs').innerHTML=notifs.map((n,i)=>`<div class="setrow ${i?'row-sep':''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/></svg><div style="flex:1"><div class="sr-name">${n[0]}</div><div class="sr-sub">${n[1]}</div></div><button class="toggle ${n[2]?'on':''} ${n[3]?'locked':''}" onclick="if(!${n[3]}){this.classList.toggle('on')}"></button></div>`).join('');
+}
+
+/* ---------------- Navigation ---------------- */
+function showOnly(name){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.dataset.screen===name));const a=document.querySelector('.screen.active');if(a)a.scrollTop=0;curScreen=name;}
+function setTab(name){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));}
+function goTab(name){stack=[];showOnly(name);setTab(name);}
+function openScreen(name){stack.push(curScreen);showOnly(name);}
+function back(){const prev=stack.pop()||'home';showOnly(prev);}
+
+function setView(v){view=v;$('seg-map').classList.toggle('on',v==='map');$('seg-list').classList.toggle('on',v==='list');
+  $('view-map').style.display=v==='map'?'':'none';$('view-list').style.display=v==='list'?'':'none';}
+function directions(){toast('Opening in Maps — demo');}
+let toastT;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1800);}
+
+/* ---------------- Init ---------------- */
+$('home-ptable').innerHTML=ptableHTML(masjids[0],true);
+$('recent').innerHTML=masjids.slice(0,4).map(m=>`<button class="rc" onclick="openProfile('${m.id}')">${m.name.replace('London ','').replace(' Mosque','').replace(' Islamic Centre',' IC')}</button>`).join('');
+renderList(); renderMap(); renderEvents(); renderCommunity(); renderFollowing(); renderYou();
+clock(); tick(); setInterval(tick,1000); setInterval(clock,10000);
+</script>
+
+</body></html>
